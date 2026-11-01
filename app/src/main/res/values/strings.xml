@@ -1,0 +1,110 @@
+<resources>
+
+    <string name="app_name">InventoryManager</string>
+
+    <!-- Login screen text -->
+    <string name="login_title">Inventory Manager</string>
+    <string name="login_subtitle">Manage warehouse inventory quickly and accurately.</string>
+    <string name="username_hint">Username</string>
+    <string name="password_hint">Password</string>
+    <string name="login_button">Log In</string>
+    <string name="create_account_button">Create Account</string>
+    <string name="new_user_message">New to Inventory Manager?</string>
+    <string name="incorrect_login_message">Incorrect username or password.</string>
+
+    <!-- Inventory dashboard text -->
+    <string name="inventory_title">Inventory</string>
+    <string name="inventory_subtitle">Warehouse Stock Overview</string>
+    <string name="search_inventory_hint">Search inventory</string>
+    <string name="item_header">Item</string>
+    <string name="quantity_header">Quantity</string>
+    <string name="actions_header">Actions</string>
+    <string name="delete_button">Delete</string>
+    <string name="decrease_quantity">Decrease quantity</string>
+    <string name="increase_quantity">Increase quantity</string>
+
+    <!-- Inventory status labels -->
+    <string name="in_stock_status">In Stock</string>
+    <string name="low_stock_status">Low Stock</string>
+    <string name="out_of_stock_status">Out of Stock</string>
+
+    <!-- Quantity control symbols -->
+    <string name="decrease_symbol">-</string>
+    <string name="increase_symbol">+</string>
+
+    <!-- SMS notification screen -->
+    <string name="sms_settings_title">SMS Notifications</string>
+    <string name="sms_settings_heading">Inventory Alerts</string>
+    <string name="sms_settings_description">Allow Inventory Manager to send SMS alerts when an item reaches zero stock.</string>
+    <string name="phone_number_hint">Mobile Number</string>
+    <string name="enable_sms_button">Enable SMS Notifications</string>
+    <string name="skip_sms_button">Continue Without Notifications</string>
+    <string name="sms_permission_status">SMS notifications are currently disabled.</string>
+
+    <!-- Add Item screen -->
+    <string name="add_item_title">Add Item</string>
+    <string name="add_item_subtitle">Enter Item Information</string>
+    <string name="item_name_hint">Item Name</string>
+    <string name="item_number_hint">Item Number</string>
+    <string name="item_location_hint">Location</string>
+    <string name="starting_quantity_hint">Starting Quantity</string>
+    <string name="low_stock_threshold_hint">Low Stock Threshold</string>
+    <string name="save_item_button">Save Item</string>
+    <string name="cancel_button">Cancel</string>
+
+    <!-- Empty inventory message -->
+    <string name="no_inventory_items">No inventory items have been added yet.</string>
+
+    <!-- Inventory item formatting -->
+    <string name="item_number_format">Item: %1$s</string>
+    <string name="item_location_format">Location: %1$s</string>
+
+    <!-- Inventory messages -->
+    <string name="complete_all_item_fields">Complete all item fields.</string>
+    <string name="valid_quantity_values">Enter valid quantity values.</string>
+    <string name="negative_inventory_values">Inventory values cannot be negative.</string>
+    <string name="item_added_message">Item added.</string>
+    <string name="unable_to_add_item_message">Unable to add item.</string>
+    <string name="item_deleted_message">Item deleted.</string>
+    <string name="item_number_exists_message">That item number already exists.</string>
+
+    <!-- Inventory search -->
+    <string name="no_inventory_results">No inventory items match your search.</string>
+
+    <!-- Delete confirmation -->
+    <string name="delete_item_title">Delete Item</string>
+    <string name="delete_item_confirmation">Delete %1$s from inventory?</string>
+    <string name="unable_to_delete_item">Unable to delete item.</string>
+
+    <!-- SMS settings -->
+    <string name="sms_enabled_status">SMS notifications are enabled.</string>
+    <string name="sms_disabled_status">SMS notifications are currently disabled.</string>
+    <string name="sms_permission_required_status">SMS notifications are configured, but SMS permission is not granted.</string>
+    <string name="sms_enabled_message">SMS notifications enabled.</string>
+    <string name="sms_disabled_message">SMS notifications disabled.</string>
+    <string name="sms_permission_denied_message">SMS permission was denied. The app will continue without SMS notifications.</string>
+    <string name="phone_number_required_message">Enter a phone number for SMS alerts.</string>
+    <string name="invalid_phone_number_message">Enter a valid phone number.</string>
+    <string name="unable_to_save_sms_settings">Unable to save SMS settings.</string>
+    <string name="session_expired_message">Your login session is no longer available.</string>
+
+    <!-- SMS alert results -->
+    <string name="sms_alert_permission_missing">SMS alert was not sent because SMS permission is not granted.</string>
+    <string name="sms_not_supported_message">SMS messaging is not available on this device.</string>
+    <string name="sms_alert_failed_message">Unable to send the SMS inventory alert.</string>
+    <string name="sms_alert_requested_message">Out-of-stock SMS alert requested.</string>
+    <string name="sms_alerts_disabled_message">Item is out of stock. SMS notifications are disabled.</string>
+
+    <!-- Out-of-stock SMS -->
+    <string name="out_of_stock_sms_message">Inventory alert: %1$s (%2$s) is out of stock.</string>
+
+    <!-- Session controls -->
+    <string name="logout_button">Log Out</string>
+    <string name="logout_confirmation">Log out of Inventory Manager?</string>
+    <string name="logout_title">Log Out</string>
+
+    <!-- Dashboard actions -->
+    <string name="sms_action_button">SMS</string>
+    <string name="add_action_button">Add Item</string>
+
+</resources>

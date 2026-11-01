@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Default colors -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Primary application colors -->
+    <color name="primary_blue">#1F4E79</color>
+    <color name="primary_blue_dark">#163A5C</color>
+    <color name="primary_blue_light">#D7E8F5</color>
+
+    <!-- Accent colors-->
+    <color name="accent_blue">#2F75B5</color>
+
+    <!-- Background and surface colors -->
+    <color name="background_light">#F4F6F8</color>
+    <color name="surface_white">#FFFFFF</color>
+
+    <!-- Text colors -->
+    <color name="text_primary">#1F2933</color>
+    <color name="text_secondary">#52606D</color>
+
+    <!-- Border and divider colors -->
+    <color name="border_gray">#CBD2D9</color>
+
+    <!-- Status colors -->
+    <color name="stock_green">#287D3C</color>
+    <color name="stock_red">#B3261E</color>
+    <color name="warning_amber">#A15C00</color>
+
+    <!-- Text displayed on dark backgrounds -->
+    <color name="on_primary">#FFFFFF</color>
+
+    <!-- Dark theme background and surface colors -->
+    <color name="background_dark">#101418</color>
+    <color name="surface_dark">#1A2026</color>
+    <color name="surface_dark_variant">#242C34</color>
+
+    <!-- Dark theme text colors -->
+    <color name="text_primary_dark">#F1F5F9</color>
+    <color name="text_secondary_dark">#B8C2CC</color>
+
+    <!-- Dark theme border color -->
+    <color name="border_dark">#46515C</color>
+
+    <!-- Brighter blue used for contrast in dark mode -->
+    <color name="primary_blue_dark_mode">#8CC8FF</color>
+    <color name="primary_blue_container_dark">#174A70</color>
+
+    <!-- Light status backgrounds -->
+    <color name="stock_green_background">#EDF7EF</color>
+    <color name="stock_red_background">#FCEFED</color>
+
+    <!-- Dark theme status backgrounds -->
+    <color name="stock_green_background_dark">#17351F</color>
+    <color name="stock_red_background_dark">#3A1D1A</color>
+
+    <!-- Light background for low-stock items -->
+    <color name="warning_amber_background">#FFF6E5</color>
+</resources>
