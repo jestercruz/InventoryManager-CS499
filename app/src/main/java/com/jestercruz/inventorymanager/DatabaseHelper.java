@@ -496,6 +496,38 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return exists;
     }
 
+    // Retrieves the current quantity of an inventory item.
+    // Returns null if the requested item does not exist.
+    public Integer getQuantity(int itemId) {
+
+        // Open the database for reading.
+        SQLiteDatabase database = getReadableDatabase();
+
+        // Query the inventory table and automatically close the Cursor.
+        try (Cursor cursor = database.query(
+                TABLE_INVENTORY,
+                new String[]{ITEM_QUANTITY},
+                ITEM_ID + " = ?",
+                new String[]{String.valueOf(itemId)},
+                null,
+                null,
+                null
+        )) {
+
+            // Check whether a matching item was found.
+            if (cursor.moveToFirst()) {
+
+                // Find the quantity column and read its integer value.
+                return cursor.getInt(
+                        cursor.getColumnIndexOrThrow(ITEM_QUANTITY)
+                );
+            }
+
+            // No matching inventory item was found.
+            return null;
+        }
+    }
+
     // Searches the inventory by name, item number, or location.
     public Cursor searchInventoryItems(String searchText) {
 
