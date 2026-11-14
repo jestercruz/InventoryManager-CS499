@@ -498,7 +498,6 @@ public class InventoryActivity extends AppCompatActivity {
             }
         });
 
-
         // Increases the quantity through the ViewModel.
         increaseButton.setOnClickListener(view -> {
 
@@ -516,8 +515,6 @@ public class InventoryActivity extends AppCompatActivity {
             }
         });
 
-
-
         // Asks before deleting the inventory item.
         deleteButton.setOnClickListener(view ->
                 confirmDelete(
@@ -529,7 +526,6 @@ public class InventoryActivity extends AppCompatActivity {
         // Adds the finished row to the screen.
         inventoryContainer.addView(itemView);
     }
-
 
     // Displays a message explaining why a stock adjustment failed.
     private void showStockAdjustmentError(StockAdjustmentStatus status) {
