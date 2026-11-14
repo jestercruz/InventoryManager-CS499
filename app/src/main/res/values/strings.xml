@@ -107,4 +107,11 @@
     <string name="sms_action_button">SMS</string>
     <string name="add_action_button">Add Item</string>
 
+    <!-- Messages displayed when an inventory adjustment cannot be completed. -->
+    <string name="stock_adjustment_zero">No quantity change was requested.</string>
+    <string name="stock_adjustment_missing">This inventory item no longer exists.</string>
+    <string name="stock_adjustment_invalid">The adjustment would create an invalid inventory quantity.</string>
+    <string name="stock_adjustment_failed">Unable to update the inventory. Please try again.</string>
+
+
 </resources>

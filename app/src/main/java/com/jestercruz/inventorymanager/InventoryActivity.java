@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -27,6 +28,9 @@ public class InventoryActivity extends AppCompatActivity {
 
     // Gives the activity access to the database.
     private DatabaseHelper databaseHelper;
+
+    // Handles inventory stock adjustments through the service layer.
+    private InventoryViewModel inventoryViewModel;
 
     // Holds the inventory rows.
     private LinearLayout inventoryContainer;
@@ -59,9 +63,9 @@ public class InventoryActivity extends AppCompatActivity {
         searchEditText =
                 findViewById(R.id.searchEditText);
 
-        // Opens the app database.
+        // Uses the application context because the ViewModel can outlive this Activity instance.
         databaseHelper =
-                new DatabaseHelper(this);
+                new DatabaseHelper(getApplicationContext());
 
         // Opens the current user session.
         sessionManager =
@@ -83,6 +87,23 @@ public class InventoryActivity extends AppCompatActivity {
         // Handles automated inventory alerts.
         smsNotificationManager =
                 new SmsNotificationManager(this);
+
+        // Connects the existing database helper to the repository.
+        InventoryRepository repository =
+                new SqliteInventoryRepository(databaseHelper);
+
+        // Provides the inventory adjustment business logic.
+        InventoryService inventoryService =
+                new InventoryService(repository);
+
+        // Creates the ViewModel with its required service dependency.
+        InventoryViewModelFactory factory =
+                new InventoryViewModelFactory(inventoryService);
+
+        // Obtains the ViewModel through Android's lifecycle-aware provider.
+        inventoryViewModel =
+                new ViewModelProvider(this, factory)
+                        .get(InventoryViewModel.class);
 
         // Connects the navigation buttons.
         MaterialButton addItemButton =
@@ -399,20 +420,19 @@ public class InventoryActivity extends AppCompatActivity {
                 quantity > 0
         );
 
-        // Decreases the quantity.
+
+        // Decreases the quantity through the ViewModel.
         decreaseButton.setOnClickListener(view -> {
 
-            int newQuantity =
-                    quantity - 1;
+            // Requests a decrease of one unit.
+            StockAdjustmentStatus status =
+                    inventoryViewModel.adjustStock(itemId, -1);
 
-            if (newQuantity >= 0
-                    && databaseHelper.updateQuantity(
-                    itemId,
-                    newQuantity)) {
+            // Continues only when the adjustment succeeds.
+            if (status == StockAdjustmentStatus.SUCCESS) {
 
-                // Sends an alert only when stock reaches zero.
-                if (quantity > 0 && newQuantity == 0) {
-
+                // Sends an alert when the displayed quantity decreases from one to zero.
+                if (quantity == 1) {
                     SmsNotificationManager.SendResult result =
                             smsNotificationManager
                                     .sendOutOfStockAlert(
@@ -468,25 +488,35 @@ public class InventoryActivity extends AppCompatActivity {
                     }
                 }
 
+
                 // Reloads the current inventory results.
                 loadInventory(getSearchText());
+
+            } else {
+                // Explains why the stock adjustment failed.
+                showStockAdjustmentError(status);
             }
         });
 
-        // Increases the quantity.
+
+        // Increases the quantity through the ViewModel.
         increaseButton.setOnClickListener(view -> {
 
-            int newQuantity =
-                    quantity + 1;
+            // Requests an increase of one unit.
+            StockAdjustmentStatus status =
+                    inventoryViewModel.adjustStock(itemId, 1);
 
-            if (databaseHelper.updateQuantity(
-                    itemId,
-                    newQuantity)) {
-
-                // Reloads the current inventory results.
+            // Refreshes inventory on success or displays an error on failure.
+            if (status == StockAdjustmentStatus.SUCCESS) {
                 loadInventory(getSearchText());
+
+            } else {
+                // Explains why the stock adjustment failed.
+                showStockAdjustmentError(status);
             }
         });
+
+
 
         // Asks before deleting the inventory item.
         deleteButton.setOnClickListener(view ->
@@ -498,6 +528,38 @@ public class InventoryActivity extends AppCompatActivity {
 
         // Adds the finished row to the screen.
         inventoryContainer.addView(itemView);
+    }
+
+
+    // Displays a message explaining why a stock adjustment failed.
+    private void showStockAdjustmentError(StockAdjustmentStatus status) {
+
+        int messageId;
+
+        // Selects the appropriate error message.
+        switch (status) {
+            case ZERO_ADJUSTMENT:
+                messageId = R.string.stock_adjustment_zero;
+                break;
+
+            case ITEM_NOT_FOUND:
+                messageId = R.string.stock_adjustment_missing;
+                break;
+
+            case INVALID_QUANTITY:
+                messageId = R.string.stock_adjustment_invalid;
+                break;
+
+            case UPDATE_FAILED:
+                messageId = R.string.stock_adjustment_failed;
+                break;
+
+            default:
+                return;
+        }
+
+        // Displays the selected message to the user.
+        Toast.makeText(this, messageId, Toast.LENGTH_SHORT).show();
     }
 
     // Confirms before deleting an inventory item.
