@@ -113,5 +113,16 @@
     <string name="stock_adjustment_invalid">The adjustment would create an invalid inventory quantity.</string>
     <string name="stock_adjustment_failed">Unable to update the inventory. Please try again.</string>
 
+    <!-- Label for opening restocking recommendations. -->
+    <string name="restock_recommendations_button">Restock Recommendations</string>
+
+    <!-- Message when no inventory items need restocking. -->
+    <string name="no_restock_needed">No items currently need restocking.</string>
+
+    <!-- Formats an item's restocking recommendation. -->
+    <string name="restock_item_format">%1$d. %2$s — Need: %3$d\nIn stock: %4$d | Threshold: %5$d</string>
+
+    <!-- Error message when recommendations cannot be loaded. -->
+    <string name="restock_load_failed">Unable to load restocking recommendations.</string>
 
 </resources>

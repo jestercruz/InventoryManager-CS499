@@ -1,5 +1,6 @@
-
 package com.jestercruz.inventorymanager;
+
+import java.util.List;
 
 /**
  * Handles the business rules for adjusting inventory quantities.
@@ -74,4 +75,23 @@ public class InventoryService {
             return StockAdjustmentStatus.UPDATE_FAILED;
         }
     }
+
+
+    /**
+     * Retrieves and ranks inventory items that need restocking.
+     *
+     * @return Up to ten items ordered by restocking priority.
+     */
+    public List<RestockItem> getTopRestockItems() {
+
+        // Retrieves inventory data through the repository.
+        List<RestockItem> items = repository.getRestockItems();
+
+        // Creates the algorithm used to rank inventory shortages.
+        RestockRanker ranker = new RestockRanker();
+
+        // Returns the ten highest-priority restocking recommendations.
+        return ranker.getTopRestockItems(items);
+    }
+
 }

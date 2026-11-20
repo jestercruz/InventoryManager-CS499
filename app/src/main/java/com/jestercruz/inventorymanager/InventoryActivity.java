@@ -24,6 +24,8 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.List;
+
 public class InventoryActivity extends AppCompatActivity {
 
     // Gives the activity access to the database.
@@ -115,6 +117,11 @@ public class InventoryActivity extends AppCompatActivity {
         MaterialButton logoutButton =
                 findViewById(R.id.logoutButton);
 
+        // Connects the restocking recommendations button.
+        MaterialButton restockRecommendationsButton =
+                findViewById(R.id.restockRecommendationsButton);
+
+
         // Opens the Add Item screen.
         addItemButton.setOnClickListener(view -> {
 
@@ -141,6 +148,12 @@ public class InventoryActivity extends AppCompatActivity {
         logoutButton.setOnClickListener(view ->
                 confirmLogout()
         );
+
+        // Opens the restocking recommendations when clicked.
+        restockRecommendationsButton.setOnClickListener(view ->
+                showRestockRecommendations()
+        );
+
 
         // Updates the inventory while the user searches.
         searchEditText.addTextChangedListener(
@@ -222,6 +235,72 @@ public class InventoryActivity extends AppCompatActivity {
                 .getText()
                 .toString()
                 .trim();
+    }
+
+    private void showRestockRecommendations() {
+
+        // Retrieves recommendations without blocking the main UI thread.
+        new Thread(() -> {
+            try {
+                // Requests the ranked inventory items through the ViewModel.
+                List<RestockItem> items =
+                        inventoryViewModel.getTopRestockItems();
+
+                // Displays the recommendations on the main UI thread.
+                runOnUiThread(() -> {
+
+                    // Avoids showing a dialog after the activity closes.
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+
+                    // Builds the recommendation message.
+                    StringBuilder message = new StringBuilder();
+
+                    // Handles inventory with no restocking shortages.
+                    if (items.isEmpty()) {
+                        message.append(getString(R.string.no_restock_needed));
+                    } else {
+
+                        // Formats each recommendation for display.
+                        for (int i = 0; i < items.size(); i++) {
+                            RestockItem item = items.get(i);
+
+                            message.append(getString(
+                                    R.string.restock_item_format,
+                                    i + 1,
+                                    item.getName(),
+                                    item.getShortage(),
+                                    item.getQuantity(),
+                                    item.getThreshold()
+                            ));
+
+                            message.append("\n\n");
+                        }
+                    }
+
+                    // Shows the ranked recommendations in a dialog.
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle(R.string.restock_recommendations_button)
+                            .setMessage(message.toString().trim())
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                });
+
+            } catch (RuntimeException exception) {
+
+                // Reports a failure to retrieve inventory data.
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(
+                                this,
+                                R.string.restock_load_failed,
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                });
+            }
+        }).start();
     }
 
     // Loads inventory items from the database.

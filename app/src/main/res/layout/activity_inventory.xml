@@ -72,6 +72,18 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
+
+            <!-- Opens the top-ten restocking recommendations. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/restockRecommendationsButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/restock_recommendations_button"
+                app:cornerRadius="12dp" />
+
+
             <!-- Inventory column headers -->
             <LinearLayout
                 android:id="@+id/gridHeader"

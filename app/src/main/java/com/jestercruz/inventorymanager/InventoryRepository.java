@@ -1,4 +1,5 @@
 package com.jestercruz.inventorymanager;
+import java.util.List;
 
 /**
  * Defines the contract for retrieving and updating inventory quantities.
@@ -30,5 +31,12 @@ public interface InventoryRepository {
      * @return true if the update succeeded; false otherwise.
      */
     boolean updateQuantity(int itemId, int newQuantity);
+
+    /**
+     * Retrieves inventory items for restocking recommendations.
+     *
+     * @return A list of inventory items used to calculate restocking priorities.
+     */
+    List<RestockItem> getRestockItems();
 }
 

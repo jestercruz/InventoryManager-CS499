@@ -1,6 +1,9 @@
 
 package com.jestercruz.inventorymanager;
 
+import java.util.ArrayList;
+import java.util.List;
+
 // Provides the annotation that identifies a JUnit test method.
 import org.junit.Test;
 
@@ -152,6 +155,36 @@ public class InventoryServiceTest {
         assertEquals(Integer.valueOf(10), repository.getQuantity(1));
     }
 
+
+    @Test
+    public void getTopRestockItems_returnsRankedRecommendations() {
+
+        // Arrange: Create a fake repository and service with test inventory data.
+        FakeInventoryRepository repository = new FakeInventoryRepository();
+        InventoryService service = new InventoryService(repository);
+
+        // Add three fake RestockItem objects.
+        repository.restockItems.add(
+                new RestockItem(1, "Keyboard", 3, 10, 7)
+        );
+        repository.restockItems.add(
+                new RestockItem(2, "Mouse", 8, 10, 2)
+        );
+        repository.restockItems.add(
+                new RestockItem(3, "Monitor", 1, 10, 9)
+        );
+
+        // Act: Retrieve the ranked recommendations through InventoryService.
+        List<RestockItem> results = service.getTopRestockItems();
+
+        // Assert: Verify the recommendations are ranked correctly.
+        assertEquals(3, results.size());
+        assertEquals(9, results.get(0).getShortage());
+        assertEquals(7, results.get(1).getShortage());
+        assertEquals(2, results.get(2).getShortage());
+    }
+
+
     /**
      * Simulates inventory storage without using SQLite.
      *
@@ -168,6 +201,9 @@ public class InventoryServiceTest {
 
         // Controls whether simulated database updates are allowed.
         private boolean allowUpdates = true;
+
+        // Stores inventory items supplied by the unit tests.
+        private final List<RestockItem> restockItems = new ArrayList<>();
 
         /**
          * Retrieves the simulated inventory quantity.
@@ -206,5 +242,19 @@ public class InventoryServiceTest {
             return true;
 
         }
+
+
+        /**
+         * Retrieves simulated inventory items for restocking tests.
+         *
+         * @return A list of inventory items supplied by the tests.
+         */
+        @Override
+        public List<RestockItem> getRestockItems() {
+
+            // Returns the simulated inventory data.
+            return restockItems;
+        }
+
     }
 }
