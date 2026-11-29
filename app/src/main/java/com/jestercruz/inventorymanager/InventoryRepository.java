@@ -33,10 +33,31 @@ public interface InventoryRepository {
     boolean updateQuantity(int itemId, int newQuantity);
 
     /**
+     * Adjusts stock and records its history as one database operation.
+     *
+     * @param itemId The inventory item being adjusted.
+     * @param quantityChange The amount to add or remove.
+     * @param changedBy The user responsible for the adjustment.
+     * @return The result of the adjustment.
+     */
+    StockAdjustmentStatus adjustStockWithHistory(
+            int itemId,
+            int quantityChange,
+            String changedBy
+    );
+
+    /**
      * Retrieves inventory items for restocking recommendations.
      *
      * @return A list of inventory items used to calculate restocking priorities.
      */
     List<RestockItem> getRestockItems();
+
+    /**
+     * Retrieves recent inventory adjustments.
+     *
+     * @return A list of stock movements, newest first.
+     */
+    List<StockMovement> getRecentStockMovements();
 }
 

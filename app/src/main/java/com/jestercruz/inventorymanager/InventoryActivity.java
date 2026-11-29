@@ -121,6 +121,9 @@ public class InventoryActivity extends AppCompatActivity {
         MaterialButton restockRecommendationsButton =
                 findViewById(R.id.restockRecommendationsButton);
 
+        // Connect the stock movement history button.
+        MaterialButton stockMovementHistoryButton =
+                findViewById(R.id.stockMovementHistoryButton);
 
         // Opens the Add Item screen.
         addItemButton.setOnClickListener(view -> {
@@ -154,6 +157,10 @@ public class InventoryActivity extends AppCompatActivity {
                 showRestockRecommendations()
         );
 
+        // Opens the inventory adjustment history when clicked.
+        stockMovementHistoryButton.setOnClickListener(view ->
+                showStockMovementHistory()
+        );
 
         // Updates the inventory while the user searches.
         searchEditText.addTextChangedListener(
@@ -295,6 +302,106 @@ public class InventoryActivity extends AppCompatActivity {
                         Toast.makeText(
                                 this,
                                 R.string.restock_load_failed,
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                });
+            }
+        }).start();
+    }
+
+
+    /**
+     * Displays recent inventory adjustments in a dialog.
+     *
+     * Loads history on a background thread to avoid blocking the UI.
+     */
+    private void showStockMovementHistory() {
+
+        // Perform the database query on a background thread.
+        new Thread(() -> {
+            try {
+
+                // Retrieve recent stock movements through the ViewModel.
+                List<StockMovement> movements =
+                        inventoryViewModel.getRecentStockMovements();
+
+                // Return to the main thread before updating the interface.
+                runOnUiThread(() -> {
+
+                    // Avoid showing a dialog if the Activity is closing.
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+
+                    // Build the text that will appear in the dialog.
+                    StringBuilder message = new StringBuilder();
+
+                    // Display a helpful message when history is empty.
+                    if (movements.isEmpty()) {
+                        message.append(
+                                getString(R.string.stock_movement_empty)
+                        );
+                    } else {
+
+                        // Create a localized date and time formatter.
+                        java.text.DateFormat dateFormatter =
+                                java.text.DateFormat.getDateTimeInstance(
+                                        java.text.DateFormat.SHORT,
+                                        java.text.DateFormat.SHORT
+                                );
+
+                        // Format each movement record for display.
+                        for (StockMovement movement : movements) {
+
+                            // Convert the stored timestamp into a readable date.
+                            String formattedDate = dateFormatter.format(
+                                    new java.util.Date(movement.getChangedAt())
+                            );
+
+                            // Use a fallback when the username is unavailable.
+                            String username = movement.getChangedBy();
+
+                            if (username == null || username.isEmpty()) {
+                                username = getString(
+                                        R.string.stock_movement_unknown_user
+                                );
+                            }
+
+                            // Append the movement details to the message.
+                            message.append(getString(
+                                    R.string.stock_movement_entry_format,
+                                    formattedDate,
+                                    movement.getItemName(),
+                                    movement.getQuantityChange(),
+                                    movement.getOldQuantity(),
+                                    movement.getNewQuantity(),
+                                    username
+                            ));
+
+                            // Separate records to improve readability.
+                            message.append("\n\n");
+                        }
+                    }
+
+                    // Display the movement history in a Material dialog.
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle(R.string.stock_movement_history_button)
+                            .setMessage(message.toString().trim())
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                });
+
+            } catch (RuntimeException exception) {
+
+                // Notify the user if the history query fails.
+                runOnUiThread(() -> {
+
+                    // Avoid displaying an error after the Activity closes.
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(
+                                this,
+                                R.string.stock_movement_load_failed,
                                 Toast.LENGTH_SHORT
                         ).show();
                     }
@@ -505,7 +612,12 @@ public class InventoryActivity extends AppCompatActivity {
 
             // Requests a decrease of one unit.
             StockAdjustmentStatus status =
-                    inventoryViewModel.adjustStock(itemId, -1);
+                    // Decreases stock and records the logged-in username.
+                    inventoryViewModel.adjustStock(
+                            itemId,
+                            -1,
+                            sessionManager.getUsername()
+                    );
 
             // Continues only when the adjustment succeeds.
             if (status == StockAdjustmentStatus.SUCCESS) {
@@ -582,7 +694,12 @@ public class InventoryActivity extends AppCompatActivity {
 
             // Requests an increase of one unit.
             StockAdjustmentStatus status =
-                    inventoryViewModel.adjustStock(itemId, 1);
+                    // Increases stock and records the logged-in username.
+                    inventoryViewModel.adjustStock(
+                            itemId,
+                            1,
+                            sessionManager.getUsername()
+                    );
 
             // Refreshes inventory on success or displays an error on failure.
             if (status == StockAdjustmentStatus.SUCCESS) {

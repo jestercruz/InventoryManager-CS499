@@ -13,12 +13,17 @@ import java.security.SecureRandom;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
+import java.util.ArrayList;
+import java.util.List;
+
 // Handles the app's SQLite database.
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     // Database information.
     private static final String DATABASE_NAME = "inventory_manager.db";
-    private static final int DATABASE_VERSION = 2;
+
+    // Version 3 introduces the stock movement history table.
+    private static final int DATABASE_VERSION = 3;
 
     // Users table.
     private static final String TABLE_USERS = "users";
@@ -38,15 +43,29 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String ITEM_QUANTITY = "quantity";
     private static final String LOW_STOCK_THRESHOLD = "low_stock_threshold";
 
+    // Stores the name of the table that records stock changes.
+    private static final String TABLE_STOCK_MOVEMENTS = "stock_movements";
+
     // Password hashing settings.
     private static final int SALT_LENGTH = 16;
     private static final int HASH_LENGTH = 256;
     private static final int HASH_ITERATIONS = 120000;
 
-    // Creates the database helper.
+
+    // Creates the database helper for normal application use.
     public DatabaseHelper(Context context) {
-        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+
+        // Use the application's regular inventory database.
+        this(context, DATABASE_NAME);
     }
+
+    // Allows tests to use a separate database file.
+    DatabaseHelper(Context context, String databaseName) {
+
+        // Open the specified database using the current schema version.
+        super(context, databaseName, null, DATABASE_VERSION);
+    }
+
 
     @Override
     public void onCreate(SQLiteDatabase database) {
@@ -76,6 +95,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         // Adds both tables to the database.
         database.execSQL(createUsersTable);
         database.execSQL(createInventoryTable);
+
+        // Creates stock movement history for newly installed databases.
+        createStockMovementsTable(database);
     }
 
     @Override
@@ -84,7 +106,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             int oldVersion,
             int newVersion) {
 
-        // Future database migrations can be added here.
+        if (oldVersion < 3) {
+            createStockMovementsTable(database);
+        }
+    }
+
+    @Override
+    public void onConfigure(SQLiteDatabase database) {
+
+        // Apply the default SQLiteOpenHelper configuration.
+        super.onConfigure(database);
+
+        // Enforce relationships between inventory and movement records.
+        database.setForeignKeyConstraintsEnabled(true);
     }
 
     // Creates a new user account.
@@ -394,6 +428,219 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return rowsUpdated > 0;
     }
 
+    /**
+     * Adjusts inventory and records the movement in one transaction.
+     *
+     * Both database changes must succeed before they are committed.
+     *
+     * @param itemId The inventory item to update.
+     * @param quantityChange The number of units to add or remove.
+     * @param changedBy The username responsible for the adjustment.
+     * @return The outcome of the stock adjustment.
+     */
+    public StockAdjustmentStatus adjustStockWithHistory(
+            int itemId,
+            int quantityChange,
+            String changedBy) {
+
+        // Reject adjustments that do not change the stock.
+        if (quantityChange == 0) {
+            return StockAdjustmentStatus.ZERO_ADJUSTMENT;
+        }
+
+        // Open the database for writing.
+        SQLiteDatabase database = getWritableDatabase();
+
+        // Start a transaction to protect both database operations.
+        database.beginTransaction();
+
+        try {
+
+            // Store the original item information.
+            String itemName;
+            String itemNumber;
+            int oldQuantity;
+
+            // Read the current item while the transaction is active.
+            try (Cursor cursor = database.query(
+                    TABLE_INVENTORY,
+                    new String[]{ITEM_NAME, ITEM_NUMBER, ITEM_QUANTITY},
+                    ITEM_ID + " = ?",
+                    new String[]{String.valueOf(itemId)},
+                    null, null, null
+            )) {
+
+                // Reject the adjustment if the item does not exist.
+                if (!cursor.moveToFirst()) {
+                    return StockAdjustmentStatus.ITEM_NOT_FOUND;
+                }
+
+                // Read the item's original information.
+                itemName = cursor.getString(
+                        cursor.getColumnIndexOrThrow(ITEM_NAME)
+                );
+
+                itemNumber = cursor.getString(
+                        cursor.getColumnIndexOrThrow(ITEM_NUMBER)
+                );
+
+                oldQuantity = cursor.getInt(
+                        cursor.getColumnIndexOrThrow(ITEM_QUANTITY)
+                );
+            }
+
+            // Use long arithmetic to prevent integer overflow.
+            long calculatedQuantity =
+                    (long) oldQuantity + quantityChange;
+
+            // Prevent negative quantities and integer overflow.
+            if (calculatedQuantity < 0 ||
+                    calculatedQuantity > Integer.MAX_VALUE) {
+                return StockAdjustmentStatus.INVALID_QUANTITY;
+            }
+
+            // Convert the validated quantity back into an integer.
+            int newQuantity = (int) calculatedQuantity;
+
+            // Prepare the updated inventory quantity.
+            ContentValues inventoryValues = new ContentValues();
+            inventoryValues.put(ITEM_QUANTITY, newQuantity);
+
+            // Update the inventory record inside the transaction.
+            int rowsUpdated = database.update(
+                    TABLE_INVENTORY,
+                    inventoryValues,
+                    ITEM_ID + " = ?",
+                    new String[]{String.valueOf(itemId)}
+            );
+
+            // Reject the operation if exactly one item was not updated.
+            if (rowsUpdated != 1) {
+                return StockAdjustmentStatus.UPDATE_FAILED;
+            }
+
+            // Prepare the stock movement history record.
+            ContentValues movementValues = new ContentValues();
+
+            // Record which inventory item changed.
+            movementValues.put("item_id", itemId);
+            movementValues.put("item_name", itemName);
+            movementValues.put("item_number", itemNumber);
+
+            // Record the adjustment and quantities.
+            movementValues.put("quantity_change", quantityChange);
+            movementValues.put("old_quantity", oldQuantity);
+            movementValues.put("new_quantity", newQuantity);
+
+            // Record the current time as Unix milliseconds.
+            movementValues.put("changed_at", System.currentTimeMillis());
+
+            // Record the username, if one was supplied.
+            movementValues.put("changed_by", changedBy);
+
+            // Insert the movement record into the history table.
+            long movementId = database.insertOrThrow(
+                    TABLE_STOCK_MOVEMENTS,
+                    null,
+                    movementValues
+            );
+
+            // Reject the operation if the history insert failed.
+            if (movementId == -1) {
+                return StockAdjustmentStatus.UPDATE_FAILED;
+            }
+
+            // Mark the transaction successful only after both writes.
+            database.setTransactionSuccessful();
+
+            // Report that the inventory and history were updated.
+            return StockAdjustmentStatus.SUCCESS;
+
+        } catch (android.database.sqlite.SQLiteException exception) {
+
+            // A database failure leaves the transaction uncommitted.
+            android.util.Log.e(
+                    "DatabaseHelper",
+                    "Stock adjustment transaction failed.",
+                    exception
+            );
+
+            return StockAdjustmentStatus.UPDATE_FAILED;
+
+        } finally {
+
+            // Commit successful transactions or roll back failed ones.
+            database.endTransaction();
+        }
+    }
+
+
+    /**
+     * Retrieves the 20 most recent inventory adjustments.
+     *
+     * @return A list of stock movements, newest first.
+     */
+    public List<StockMovement> getRecentStockMovements() {
+
+        // Create a list to hold the retrieved history records.
+        List<StockMovement> movements = new ArrayList<>();
+
+        // Open the database for reading.
+        SQLiteDatabase database = getReadableDatabase();
+
+        // Query the movement table and automatically close the Cursor.
+        try (Cursor cursor = database.query(
+                TABLE_STOCK_MOVEMENTS,
+                new String[]{
+                        "item_name",
+                        "quantity_change",
+                        "old_quantity",
+                        "new_quantity",
+                        "changed_by",
+                        "changed_at"
+                },
+                null,
+                null,
+                null,
+                null,
+                "changed_at DESC, id DESC",
+                "20"
+        )) {
+
+            // Process every returned movement record.
+            while (cursor.moveToNext()) {
+
+                // Create an object using values from the current row.
+                StockMovement movement = new StockMovement(
+                        cursor.getString(
+                                cursor.getColumnIndexOrThrow("item_name")
+                        ),
+                        cursor.getInt(
+                                cursor.getColumnIndexOrThrow("quantity_change")
+                        ),
+                        cursor.getInt(
+                                cursor.getColumnIndexOrThrow("old_quantity")
+                        ),
+                        cursor.getInt(
+                                cursor.getColumnIndexOrThrow("new_quantity")
+                        ),
+                        cursor.getString(
+                                cursor.getColumnIndexOrThrow("changed_by")
+                        ),
+                        cursor.getLong(
+                                cursor.getColumnIndexOrThrow("changed_at")
+                        )
+                );
+
+                // Add the movement to the results.
+                movements.add(movement);
+            }
+        }
+
+        // Return the movement history to the caller.
+        return movements;
+    }
+
     // Deletes an inventory item.
     public boolean deleteInventoryItem(int itemId) {
 
@@ -559,4 +806,36 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 ITEM_NAME + " ASC"
         );
     }
+
+
+    /**
+     * Creates the stock movement history table and supporting index.
+     * Preserves basic item information even if an inventory item is deleted.
+     */
+    private void createStockMovementsTable(SQLiteDatabase database) {
+
+        // Create the movement history table if it does not already exist.
+        database.execSQL(
+                "CREATE TABLE IF NOT EXISTS " + TABLE_STOCK_MOVEMENTS + " (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "item_id INTEGER, " +
+                        "item_name TEXT NOT NULL, " +
+                        "item_number TEXT NOT NULL, " +
+                        "quantity_change INTEGER NOT NULL CHECK (quantity_change <> 0), " +
+                        "old_quantity INTEGER NOT NULL CHECK (old_quantity >= 0), " +
+                        "new_quantity INTEGER NOT NULL CHECK (new_quantity >= 0), " +
+                        "changed_at INTEGER NOT NULL, " +
+                        "changed_by TEXT, " +
+                        "reason TEXT, " +
+                        "FOREIGN KEY (item_id) REFERENCES inventory(id) ON DELETE SET NULL)"
+        );
+
+        // Speed up history queries that filter by item and date.
+        database.execSQL(
+                "CREATE INDEX IF NOT EXISTS idx_stock_movements_item_time " +
+                        "ON " + TABLE_STOCK_MOVEMENTS +
+                        "(item_id, changed_at DESC)"
+        );
+    }
+
 }

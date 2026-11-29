@@ -20,10 +20,34 @@ public class InventoryViewModel extends ViewModel {
         return inventoryService.adjustStock(itemId, quantityChange);
     }
 
+    // Passes stock adjustments and the username to InventoryService.
+    public StockAdjustmentStatus adjustStock(
+            int itemId,
+            int quantityChange,
+            String changedBy) {
+
+        // Delegates the operation to the service layer.
+        return inventoryService.adjustStock(
+                itemId,
+                quantityChange,
+                changedBy
+        );
+    }
+
     // Retrieves the top restocking recommendations from the service.
     public List<RestockItem> getTopRestockItems() {
         return inventoryService.getTopRestockItems();
     }
 
+    /**
+     * Provides recent stock movement history to the inventory screen.
+     *
+     * @return The most recent stock adjustments.
+     */
+    public List<StockMovement> getRecentStockMovements() {
+
+        // Delegate the history request to InventoryService.
+        return inventoryService.getRecentStockMovements();
+    }
 
 }

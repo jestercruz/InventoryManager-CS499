@@ -33,49 +33,40 @@ public class InventoryService {
     }
 
     /**
-     * Attempts to adjust the quantity of an existing inventory item.
+     * Adjusts inventory through the repository.
      *
-     * Positive changes add stock, while negative changes remove stock.
-     * The method validates the adjustment before saving the new quantity.
-     *
-     * @param itemId The unique ID of the inventory item.
-     * @param quantityChange The number of units to add or remove.
-     * @return A StockAdjustmentStatus describing the operation's result.
+     * @param itemId The inventory item being adjusted.
+     * @param quantityChange The amount to add or remove.
+     * @return The outcome of the adjustment.
      */
-    public StockAdjustmentStatus adjustStock(int itemId, int quantityChange) {
+    public StockAdjustmentStatus adjustStock(
+            int itemId,
+            int quantityChange) {
 
-        // Reject adjustments that would not change the inventory quantity.
-        if (quantityChange == 0) {
-            return StockAdjustmentStatus.ZERO_ADJUSTMENT;
-        }
-
-        // Retrieve the current quantity through the repository.
-        Integer currentQuantity = repository.getQuantity(itemId);
-
-        // Reject the adjustment if the requested inventory item does not exist.
-        if (currentQuantity == null) {
-            return StockAdjustmentStatus.ITEM_NOT_FOUND;
-        }
-
-        // Use long arithmetic to avoid overflow during the calculation.
-        long newQuantity = (long) currentQuantity + quantityChange;
-
-        // Reject negative quantities or values exceeding the maximum int value.
-        if (newQuantity < 0 || newQuantity > Integer.MAX_VALUE) {
-            return StockAdjustmentStatus.INVALID_QUANTITY;
-        }
-
-        // Save the validated quantity and return a status indicating the outcome.
-        if (repository.updateQuantity(itemId, (int) newQuantity)) {
-            // Report that the quantity was successfully updated.
-            return StockAdjustmentStatus.SUCCESS;
-        }
-        else {
-            // Report that the repository could not save the new quantity.
-            return StockAdjustmentStatus.UPDATE_FAILED;
-        }
+        // Reuse the overloaded method when no username is supplied.
+        return adjustStock(itemId, quantityChange, null);
     }
 
+    /**
+     * Adjusts inventory and records the user responsible.
+     *
+     * @param itemId The inventory item being adjusted.
+     * @param quantityChange The amount to add or remove.
+     * @param changedBy The username responsible for the adjustment.
+     * @return The outcome of the adjustment.
+     */
+    public StockAdjustmentStatus adjustStock(
+            int itemId,
+            int quantityChange,
+            String changedBy) {
+
+        // Delegate the transactional adjustment to the repository.
+        return repository.adjustStockWithHistory(
+                itemId,
+                quantityChange,
+                changedBy
+        );
+    }
 
     /**
      * Retrieves and ranks inventory items that need restocking.
@@ -94,4 +85,14 @@ public class InventoryService {
         return ranker.getTopRestockItems(items);
     }
 
+    /**
+     * Retrieves recent inventory stock movements.
+     *
+     * @return The most recent stock adjustments, newest first.
+     */
+    public List<StockMovement> getRecentStockMovements() {
+
+        // Retrieve movement history through the repository interface.
+        return repository.getRecentStockMovements();
+    }
 }

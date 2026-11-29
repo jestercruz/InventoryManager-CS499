@@ -125,4 +125,21 @@
     <!-- Error message when recommendations cannot be loaded. -->
     <string name="restock_load_failed">Unable to load restocking recommendations.</string>
 
+
+    <!-- Title of the stock movement history button and dialog. -->
+    <string name="stock_movement_history_button">Stock Movement History</string>
+
+    <!-- Message displayed when no movements have been recorded. -->
+    <string name="stock_movement_empty">No stock movements have been recorded.</string>
+
+    <!-- Displays one history record with its date, item, quantities, and user. -->
+    <string name="stock_movement_entry_format">%1$s\n%2$s\nChange: %3$+d | %4$d → %5$d\nUser: %6$s</string>
+
+    <!-- Fallback when a movement does not have a username. -->
+    <string name="stock_movement_unknown_user">Unknown</string>
+
+    <!-- Error displayed when movement history cannot be retrieved. -->
+    <string name="stock_movement_load_failed">Unable to load stock movement history.</string>
+
+
 </resources>

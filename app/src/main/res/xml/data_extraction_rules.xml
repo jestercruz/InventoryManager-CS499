@@ -1,19 +1,30 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
+
+    <!-- Exclude sensitive local data from cloud backups. -->
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <!-- Protect inventory records and stored account information. -->
+        <exclude
+            domain="database"
+            path="inventory_manager.db" />
+
+        <!-- Avoid restoring a previously logged-in session. -->
+        <exclude
+            domain="sharedpref"
+            path="inventory_session.xml" />
     </cloud-backup>
-    <!--
+
+    <!-- Apply equivalent exclusions to device transfers. -->
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <!-- Keep the local inventory database out of transfers. -->
+        <exclude
+            domain="database"
+            path="inventory_manager.db" />
+
+        <!-- Do not migrate the login session. -->
+        <exclude
+            domain="sharedpref"
+            path="inventory_session.xml" />
     </device-transfer>
-    -->
+
 </data-extraction-rules>

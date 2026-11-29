@@ -27,9 +27,22 @@ public class SqliteInventoryRepository implements InventoryRepository {
         return databaseHelper.updateQuantity(itemId, newQuantity);
     }
 
+    // Delegates transactional stock adjustments to DatabaseHelper.
+    @Override
+    public StockAdjustmentStatus adjustStockWithHistory(
+            int itemId,
+            int quantityChange,
+            String changedBy) {
+
+        // Performs the quantity update and history insertion atomically.
+        return databaseHelper.adjustStockWithHistory(
+                itemId,
+                quantityChange,
+                changedBy
+        );
+    }
 
     // Retrieves inventory items for restocking recommendations.
-
     @Override
     public List<RestockItem> getRestockItems() {
 
@@ -76,5 +89,15 @@ public class SqliteInventoryRepository implements InventoryRepository {
         return items;
     }
 
+    /**
+     * Retrieves stock movement history through DatabaseHelper.
+     *
+     * @return The most recent stock movements.
+     */
+    @Override
+    public List<StockMovement> getRecentStockMovements() {
 
+        // Delegate the history query to the SQLite database helper.
+        return databaseHelper.getRecentStockMovements();
+    }
 }

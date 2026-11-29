@@ -256,5 +256,53 @@ public class InventoryServiceTest {
             return restockItems;
         }
 
+        // Simulates transactional stock adjustments without using SQLite.
+        @Override
+        public StockAdjustmentStatus adjustStockWithHistory(
+                int itemId,
+                int quantityChange,
+                String changedBy) {
+
+            // Reject adjustments that do not change the quantity.
+            if (quantityChange == 0) {
+                return StockAdjustmentStatus.ZERO_ADJUSTMENT;
+            }
+
+            // Retrieve the existing quantity from the fake repository.
+            Integer currentQuantity = getQuantity(itemId);
+
+            // Reject adjustments to nonexistent inventory items.
+            if (currentQuantity == null) {
+                return StockAdjustmentStatus.ITEM_NOT_FOUND;
+            }
+
+            // Calculate using long to avoid integer overflow.
+            long newQuantity = (long) currentQuantity + quantityChange;
+
+            // Reject negative quantities and integer overflow.
+            if (newQuantity < 0 || newQuantity > Integer.MAX_VALUE) {
+                return StockAdjustmentStatus.INVALID_QUANTITY;
+            }
+
+            // Simulate a failed update or save the validated quantity.
+            if (!updateQuantity(itemId, (int) newQuantity)) {
+                return StockAdjustmentStatus.UPDATE_FAILED;
+            }
+
+            // Report a successful simulated adjustment.
+            return StockAdjustmentStatus.SUCCESS;
+        }
+
+        /**
+         * Provides an empty movement history for unit testing.
+         *
+         * @return An empty list of stock movements.
+         */
+        @Override
+        public List<StockMovement> getRecentStockMovements() {
+
+            // Return an empty list because these tests do not use SQLite history.
+            return new ArrayList<>();
+        }
     }
 }
